@@ -28,7 +28,7 @@
 │   ├── PageMakeTests/          #   单元测试
 │   └── scripts/resolve-simulator.mjs  # CI 模拟器解析（优先 iOS 27.0.1）
 ├── backend/                    # API 处理器（路由 + lib 库，容器与测试共用）
-│   ├── api/                    #   auth / upload / projects / export / admin / feedback / vip-request
+│   ├── api/                    #   auth / upload / projects（含 export）/ admin / feedback / vip-request
 │   ├── p/[projectId]/          #   公开访问（静态文件或后端反代，含密码解锁）
 │   └── lib/                    #   kv / zip / diagnostics / tiers / backend-runtime / process / ...
 ├── docker/server.mjs           # 容器适配层（Node HTTP + 磁盘 KV）
@@ -136,7 +136,7 @@ CI 会把容器构建所需的文件子集（`Dockerfile` + `backend/` + `docker
 | 分支 | 工作流 | 内容 |
 | --- | --- | --- |
 | `debug`（push / PR / tag） | `.github/workflows/debug.yaml` | backend-test（后端全部测试 + 静态检查 + Docker 构建）、ios-build（xcode-27 编译 + 单测）、ipa（未签名 IPA 产物） |
-| `main`（push） | `.github/workflows/page-make.yaml` | 只做部署：推送构建子集到 ModelScope 创空间 |
+| `main`（push） | `.github/workflows/page-make.yaml` | 部署 + 产出发布用未签名 IPA：推送构建子集到 ModelScope 创空间；IPA job 与 workflow 内的 deploy job 并行，产物为 `PageMake-unsigned-ipa` |
 
 所有代码先在 `debug` 分支跑绿，再合并到 `main`。`main` 不跑测试，因此**不允许直接向 main 推代码**。
 
@@ -214,8 +214,9 @@ CI 会把容器构建所需的文件子集（`Dockerfile` + `backend/` + `docker
 4. Windows 无法本地编译 iOS → 依赖 CI macOS runner
 5. 封号：用户举报 + 人工审核（第一版不做自动扫描）
 6. 第一版不做：邮箱注册或邮箱密码登录、签名、App Store 上传、订阅、PHP、C++
-7. npm / pnpm / js / bun 项目运行用户代码：依赖安装最长 4 分钟、构建最长 3 分钟、启动等待 1 分钟；
-   同时常驻 3 个后端进程，单进程堆上限 256MB，崩溃最多自动重启 3 次。js / bun 入口可直接为 TS
+7. npm / pnpm / js / bun 项目运行用户代码：依赖安装最长 4 分钟、构建最长 3 分钟、启动等待 1 分钟
+   （SVIP 安装 10 分钟、启动 5 分钟；Ultra 安装不挂计时器、启动 10 分钟）；同时常驻 3 个后端进程，
+   单进程堆上限 256MB，崩溃最多自动重启 3 次。js / bun 入口可直接为 TS
 
 ## 许可
 
